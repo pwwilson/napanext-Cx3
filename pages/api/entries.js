@@ -1,4 +1,5 @@
 import { createClient } from 'redis'
+import { refuseEntries } from '../../lib/member-session.mjs'
 
 const ENTRIES_KEY = 'entries'
 let redisClient = null
@@ -90,6 +91,9 @@ async function addEntry(entry){
 }
 
 export default async function handler(req, res){
+  res.setHeader('Cache-Control', 'private, no-store')
+  const refusal = await refuseEntries(req)
+  if(refusal) return res.status(refusal.status).json({ error: refusal.error })
   try {
     console.log(`[${new Date().toISOString()}] ${req.method} /api/entries`)
     
@@ -104,7 +108,6 @@ export default async function handler(req, res){
 
     if(req.method === 'POST'){
       try{
-        console.log('POST: received body:', JSON.stringify(req.body))
         const { type, targetName, message } = req.body
         if(!type || !message) {
           console.error('POST: missing type or message')
