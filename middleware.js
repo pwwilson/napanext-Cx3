@@ -1,43 +1,20 @@
 import { NextResponse } from 'next/server'
+import { readMember } from './lib/member-session.mjs'
 
-const PUBLIC_PATHS = ['/feed', '/denied', '/api/entries']
-const STATIC_PREFIXES = ['/_next', '/static', '/favicon.ico', '/robots.txt']
-
-export function middleware(req) {
-  const url = req.nextUrl
-  const { pathname, searchParams } = url
-
-  const isPublic = PUBLIC_PATHS.includes(pathname)
-  const isStatic = STATIC_PREFIXES.some((prefix) => pathname.startsWith(prefix))
-  // Allow common static assets incl. video/audio
-  if (isPublic || isStatic || pathname.match(/\.(png|jpg|jpeg|gif|svg|ico|mp4|webm|mp3|wav|ogg)$/i)) {
-    return NextResponse.next()
-  }
-
-  const validKey = process.env.NEXT_PUBLIC_ACCESS_KEY || 'cx3party2024'
-  const key = searchParams.get('key')
-  const cookieAccess = req.cookies.get('cx3_access')?.value === 'granted'
-
-  if (key === validKey) {
+// Pages are members only. /api/entries makes the same check in its own handler.
+export async function middleware(req) {
+  const member = await readMember(req.cookies.get('nnn_member')?.value)
+  if (member === 'member') {
     const res = NextResponse.next()
-    res.cookies.set('cx3_access', 'granted', {
-      path: '/',
-      maxAge: 60 * 60 * 12,
-      sameSite: 'lax'
-    })
+    res.headers.set('Cache-Control', 'private, no-store')
     return res
   }
-
-  if (cookieAccess) {
-    return NextResponse.next()
-  }
-
-  const deniedUrl = url.clone()
-  deniedUrl.pathname = '/denied'
-  deniedUrl.search = ''
-  return NextResponse.redirect(deniedUrl)
+  const url = req.nextUrl.clone()
+  url.pathname = '/denied'
+  url.search = member === 'unavailable' ? '?retry=1' : ''
+  const res = NextResponse.redirect(url)
+  res.headers.set('Cache-Control', 'private, no-store')
+  return res
 }
 
-export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|api/entries|feed|denied).*)']
-}
+export const config = { matcher: ['/', '/feed', '/display', '/compliments', '/confessions', '/captions', '/((?!api/|_next/|_vercel/|denied$|[^/]+\\.(?:png|jpg|jpeg|svg|ico|mp4)$).*)'] }
