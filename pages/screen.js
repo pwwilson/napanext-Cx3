@@ -1,0 +1,95 @@
+import Head from 'next/head'
+import Script from 'next/script'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLive, phaseAt, TEAM } from '../components/useLive'
+import JoustStage, { joustWords } from '../components/JoustStage'
+
+const TYPES = { compliment: 'Compliment', wish: 'Wish for 2027', caption: 'Caption' }
+
+function Loop({ items, paused }) {
+  const [i, setI] = useState(0)
+  const item = items[i % items.length]
+  const next = () => setI(x => (x + 1) % items.length)
+  const video = useRef(null)
+  useEffect(() => {
+    if (item?.kind !== 'page') return
+    const id = setTimeout(next, (item.seconds || 60) * 1000)
+    return () => clearTimeout(id)
+  }, [i, item?.kind, item?.seconds]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const v = video.current; if (!v) return; if (paused) v.pause(); else v.play().catch(() => {}) }, [paused, i])
+  if (!item) return null
+  return item.kind === 'page'
+    ? <iframe key={i} className="loop-item" src={item.url} title={item.title} allow="autoplay" sandbox="allow-scripts allow-same-origin" />
+    : <video key={i} ref={video} className="loop-item" src={item.url} autoPlay muted playsInline onEnded={next} onError={next} />
+}
+
+function WallCard({ posts }) {
+  const shown = useMemo(() => posts.filter(p => p.onScreen), [posts])
+  const [i, setI] = useState(0)
+  useEffect(() => { const id = setInterval(() => setI(x => x + 1), 9000); return () => clearInterval(id) }, [])
+  if (!shown.length) return <div className="wallcard empty"><p>Post a compliment, a caption or a wish for 2027. It shows up here with your name.</p></div>
+  const p = shown[i % shown.length]
+  return (
+    <div className="wallcard" key={p.id} style={{ '--team': TEAM[p.team]?.color }}>
+      <p className="meta">{TYPES[p.type]}{p.to ? ` to ${p.to}` : ''} · {p.name}</p>
+      <p className="msg">{p.message}</p>
+    </div>
+  )
+}
+
+export default function Screen() {
+  const [token, setToken] = useState(null)
+  useEffect(() => {
+    const t = new URLSearchParams(location.hash.slice(1)).get('s')
+    if (t) { try { sessionStorage.setItem('live-screen', t) } catch {} history.replaceState(null, '', '/screen') }
+    let saved = t
+    if (!saved) { try { saved = sessionStorage.getItem('live-screen') } catch {} }
+    setToken(saved || '')
+  }, [])
+  const { state, status, now } = useLive({ screenToken: token || null, fast: 500, slow: 1500, enabled: Boolean(token) })
+  const [, tick] = useState(0)
+  useEffect(() => { const id = setInterval(() => tick(x => x + 1), 200); return () => clearInterval(id) }, [])
+  if (token === null) return null
+  if (status === 'signin' || token === '') return <main className="screen gate"><p>Open this screen from the host link on a phone.</p></main>
+  const active = state?.joust?.active
+  const jousting = active && phaseAt(active, now()) !== 'done'
+  const words = jousting ? joustWords(active, now()) : null
+  const j = state?.joust
+  const nextIn = j?.auto && j?.next ? Math.max(0, Math.round((j.next - now()) / 60_000)) : null
+  return (
+    <main className="screen">
+      <Head><title>Napa Next · Holiday Gathering</title></Head>
+      <Script src="/live/dop.js" strategy="afterInteractive" />
+      <div className="stage">
+        {state && <Loop items={state.loop || []} paused={Boolean(jousting)} />}
+        {jousting && (
+          <div className="joust-overlay">
+            <div className="joust-head">
+              {['o', 'c'].map(k => (
+                <div key={k} className={`side ${k}`} style={{ '--team': TEAM[k].color }}>
+                  <p className="name">{TEAM[k].name}</p>
+                  <p className="stat">{active.score[k].players} in · {active.score[k].average} avg</p>
+                  <i style={{ '--fill': `${Math.min(100, active.score[k].average / 0.8)}%` }} />
+                </div>
+              ))}
+              <div className="words"><p className="big">{words.big}</p><p className="small">{words.small}</p></div>
+            </div>
+            <JoustStage active={active} now={now} className="joust-canvas" />
+          </div>
+        )}
+      </div>
+      <footer className="bar">
+        <WallCard posts={state?.wall || []} />
+        <div className="join">
+          <div>
+            <p className="url">live.napanext.co</p>
+            <p className="series">Originals {j?.series?.o ?? 0} · Class of 2026 {j?.series?.c ?? 0}{nextIn != null && !jousting ? ` · next joust in ${nextIn} min` : ''}</p>
+          </div>
+          <img src="/live/qr.svg" alt="QR code for live.napanext.co" className="qr" />
+          <span className="mark small" role="img" aria-label="Napa Next" />
+        </div>
+      </footer>
+      {status === 'offline' && <p className="offline">Reconnecting…</p>}
+    </main>
+  )
+}
