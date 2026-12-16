@@ -89,7 +89,7 @@ function Composer({ onPosted }) {
   }
   return (
     <form className="card composer" onSubmit={send}>
-      <h2>Put it on the big screen</h2>
+      <h2>Put it on the screen</h2>
       <label>Type
         <select value={type} onChange={e => setType(e.target.value)}>{Object.entries(TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
       </label>

@@ -41,6 +41,8 @@ img { max-width: 100%; }
 label { display: grid; gap: 6px; font-size: 14px; color: var(--muted); }
 input, select, textarea { width: 100%; min-height: 48px; border: 1.5px solid var(--line2); border-radius: 12px; background: var(--page); color: var(--ink); padding: 11px 12px; font: 16px/1.4 var(--face); }
 textarea { resize: vertical; }
+select { appearance: none; -webkit-appearance: none; padding-right: 44px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M1.5 1.5 7 7l5.5-5.5' fill='none' stroke='%235C554C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 16px center; background-size: 14px 9px; cursor: pointer; }
+@media (prefers-color-scheme: dark) { select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 9'%3E%3Cpath d='M1.5 1.5 7 7l5.5-5.5' fill='none' stroke='%23BBB4AA' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); } }
 .caption-photo { border-radius: 12px; aspect-ratio: 16/9; object-fit: cover; width: 100%; }
 .alert { background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--accent); border-radius: 12px; padding: 10px 12px; color: var(--ink); }
 .joust { box-shadow: 0 0 0 2px var(--team, var(--line)); }
@@ -97,7 +99,8 @@ textarea { resize: vertical; }
               linear-gradient(var(--line2), var(--line2)) 0 6px / 100% 1.5px no-repeat; animation: twinkle 2.4s steps(2) infinite; }
 .landing.festive::before { position: absolute; left: 0; right: 0; margin: 0; }
 .snow { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
-.snow i { position: absolute; top: -10px; left: var(--x); width: calc(var(--s) * .6); height: calc(var(--s) * .6); border-radius: 50%; background: var(--snow); opacity: .35; filter: blur(.5px); animation: fall var(--d) linear var(--delay) infinite; }
+.snow i { position: absolute; top: -24px; left: var(--x); width: var(--s); height: var(--s); color: var(--snow); opacity: .6; animation: fall var(--d) linear var(--delay) infinite; }
+.snow svg { width: 100%; height: 100%; display: block; animation: spin calc(var(--d) * 1.6) linear infinite; }
 .festive-head { display: grid; gap: 10px; justify-items: center; text-align: center; padding-top: 18px; }
 .festive-head h1 { font-size: 32px; }
 .join-form { box-shadow: 0 0 0 1px var(--line), 0 0 0 4px color-mix(in srgb, var(--gold) 28%, transparent); }
@@ -115,7 +118,7 @@ textarea { resize: vertical; }
 /* "Who's here" card for the loop; the big screen is always dark. */
 .tally { position: fixed; inset: 0; background: #12161D; color: #F4F0E8; display: grid; align-content: center; gap: 1.2vw; padding: 4vw 7vw; overflow: hidden; }
 .tally > :not(.snow) { position: relative; z-index: 1; }
-.tally .snow i { background: #F4F0E8; opacity: .35; }
+.tally .snow i { color: #F4F0E8; opacity: .4; }
 .tally .eyebrow { color: #E5B244; font-size: 1.3vw; }
 .tally h1 { color: #F4F0E8; font-size: 5vw; }
 .tally-total { font-size: 1.8vw; color: #DCD6CC; }
@@ -127,7 +130,8 @@ textarea { resize: vertical; }
 .t-bar { transition: width .8s cubic-bezier(.2, .9, .3, 1.1); }
 .t-value { fill: #16130F; font: 800 36px var(--face); }
 .tally-series { font: 600 1.3vw var(--mono); color: #BBB4AA; }
-@keyframes fall { to { transform: translate(2vw, 105vh); } }
+@keyframes fall { to { transform: translate(var(--drift, 2vw), 110vh); } }
+@keyframes spin { to { transform: rotate(calc(var(--spin, 1) * 360deg)); } }
 @keyframes twinkle { 50% { filter: brightness(1.35); } }
 @keyframes drop { from { transform: translateY(-1.2vw); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
