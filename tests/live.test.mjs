@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { memoryStore } from '../lib/store.mjs'
 import * as L from '../lib/live.mjs'
-import { sign, verify, emailKey } from '../lib/pass.mjs'
+import { sign, verify, emailKey, roomCode, roomCodeValid, ROOM_MINUTES } from '../lib/pass.mjs'
+import { isVulgar } from '../lib/words.mjs'
 
 const T0 = Date.UTC(2026, 11, 18, 2, 0, 0) // 6 PM Pacific, Dec 17
 const person = (n, extra = {}) => ({ sub: `acct:00000000-0000-4000-8000-${String(n).padStart(12, '0')}`, name: 'Guest ' + n, eh: null, role: null, ...extra })
@@ -125,7 +126,7 @@ test('passes verify only with the right secret, audience and time', async () => 
   const secret = 'x'.repeat(40), now = Date.now()
   const base = { sub: 'rsvp:00000000-0000-4000-8000-000000000001', name: 'Maya', role: 'owner', aud: 'live-ticket', exp: now + 60_000 }
   const t = await sign(base, secret)
-  assert.deepEqual(await verify(t, secret, 'live-ticket', now), { sub: base.sub, name: 'Maya', eh: null, role: 'owner', exp: base.exp })
+  assert.deepEqual(await verify(t, secret, 'live-ticket', now), { sub: base.sub, name: 'Maya', eh: null, role: 'owner', tenure: null, exp: base.exp })
   assert.equal(await verify(t, secret, 'live-pass', now), null)
   assert.equal(await verify(t, 'y'.repeat(40), 'live-ticket', now), null)
   assert.equal(await verify(t, secret, 'live-ticket', now + 61_000), null)
@@ -134,4 +135,51 @@ test('passes verify only with the right secret, audience and time', async () => 
   assert.equal((await verify(await sign({ ...base, role: 'god' }, secret), secret, 'live-ticket', now)).role, null)
   assert.equal(await emailKey('Maya@Example.org ', secret), await emailKey('maya@example.org', secret))
   await assert.rejects(() => sign(base, 'short'))
+})
+
+const KEY = 'k'.repeat(40)
+const guest = (n, tenure) => ({ sub: `guest:00000000-0000-4000-8000-${String(n).padStart(12, '0')}`, name: 'Guest ' + n, eh: null, role: null, tenure })
+
+test('room codes rotate every ten minutes and work for thirty', async () => {
+  const code = await roomCode(KEY, T0)
+  assert.equal(await roomCodeValid(code, KEY, T0), true)
+  assert.equal(await roomCodeValid(code, KEY, T0 + 2 * ROOM_MINUTES * 60_000), true)
+  assert.equal(await roomCodeValid(code, KEY, T0 + 3 * ROOM_MINUTES * 60_000), false)
+  assert.equal(await roomCodeValid(code, 'x'.repeat(40), T0), false)
+  assert.equal(await roomCodeValid(await roomCode(KEY, T0 + ROOM_MINUTES * 60_000), KEY, T0), false) // not from the future
+  assert.equal(await roomCodeValid('nope', KEY, T0), false)
+})
+
+test('guest passes carry a name and tenure but never host rights', async () => {
+  const token = await sign({ ...guest(1, 'n'), role: 'owner', aud: 'live-pass', exp: T0 + 1000 }, KEY)
+  const p = await verify(token, KEY, 'live-pass', T0)
+  assert.equal(p.role, null)
+  assert.equal(p.tenure, 'n')
+  assert.equal(p.name, 'Guest 1')
+})
+
+test('names are required, trimmed and kept party-friendly', () => {
+  assert.deepEqual(L.guestName('  Jingle   Bell  '), { name: 'Jingle Bell' })
+  assert.equal(L.guestName('x').error, 'name')
+  assert.equal(L.guestName('Sh1t Lord').error, 'vulgar')
+  assert.equal(L.guestName('Scunthorpe Sally').name, 'Scunthorpe Sally')
+  assert.ok(isVulgar('f u c k'))
+  assert.ok(!isVulgar('Class of 2026'))
+})
+
+test('guests pick their team by when they joined Slack; not-yet joiners even out the teams and are listed for hosts', async () => {
+  const s = memoryStore()
+  assert.equal(await L.teamFor(s, guest(1, 'o')), 'o')
+  assert.equal(await L.teamFor(s, guest(2, 'o')), 'o')
+  assert.equal(await L.teamFor(s, guest(3, 'n')), 'c')
+  for (const g of [guest(1, 'o'), guest(2, 'o'), guest(3, 'n'), guest(3, 'n')]) await L.arrive(s, g, T0)
+  assert.deepEqual((await L.tally(s)).tenure, { o: 2, c: 0, n: 1 })
+  assert.deepEqual((await L.prospects(s)).map(p => p.name), ['Guest 3'])
+})
+
+test('vulgar posts never reach the wall', async () => {
+  const s = memoryStore()
+  assert.equal((await L.addPost(s, guest(4, 'c'), { type: 'wish', message: 'more f*cking cake' }, T0)).error, undefined) // masked word passes; hosts can hide
+  assert.equal((await L.addPost(s, guest(4, 'c'), { type: 'wish', message: 'more fucking cake' }, T0)).error, 'vulgar')
+  assert.equal((await L.addPost(s, guest(4, 'c'), { type: 'compliment', to: 'Dickhead', message: 'nice' }, T0)).error, 'vulgar')
 })
