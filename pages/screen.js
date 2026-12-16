@@ -3,6 +3,7 @@ import Script from 'next/script'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLive, phaseAt, TEAM } from '../components/useLive'
 import JoustStage, { joustWords } from '../components/JoustStage'
+import JoinQr from '../components/JoinQr'
 
 const TYPES = { compliment: 'Compliment', wish: 'Wish for 2027', caption: 'Caption' }
 
@@ -57,7 +58,7 @@ export default function Screen() {
   const j = state?.joust
   const nextIn = j?.auto && j?.next ? Math.max(0, Math.round((j.next - now()) / 60_000)) : null
   return (
-    <main className="screen">
+    <main className="screen festive-screen">
       <Head><title>Napa Next · Holiday Gathering</title></Head>
       <Script src="/live/dop.js" strategy="afterInteractive" />
       <div className="stage">
@@ -82,10 +83,10 @@ export default function Screen() {
         <WallCard posts={state?.wall || []} />
         <div className="join">
           <div>
-            <p className="url">live.napanext.co</p>
+            <p className="url">Scan to join the party</p>
             <p className="series">Originals {j?.series?.o ?? 0} · Class of 2026 {j?.series?.c ?? 0}{nextIn != null && !jousting ? ` · next joust in ${nextIn} min` : ''}</p>
           </div>
-          <img src="/live/qr.svg" alt="QR code for live.napanext.co" className="qr" />
+          {state?.join ? <JoinQr code={state.join} className="qr" /> : <span className="qr" />}
           <span className="mark small" role="img" aria-label="Napa Next" />
         </div>
       </footer>

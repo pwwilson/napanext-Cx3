@@ -1,24 +1,24 @@
 import Head from 'next/head'
 import { useEffect, useRef, useState } from 'react'
 import { useLive, act, phaseAt, smashStart, smashEnd, secondsLeft, TEAM } from '../components/useLive'
+import JoinQr from '../components/JoinQr'
+import Snow from '../components/Snow'
 
 const ENTER = 'https://napanext.co/live/enter'
 const EVENT = 'https://napanext.co/e/9rMuk5fwJL'
 const TYPES = { compliment: 'Compliment', wish: 'Wish for 2027', caption: 'Caption the photo' }
 const PROMPT = { compliment: 'Say something nice about them', wish: 'In 2027, we will…', caption: 'What’s happening in this picture?' }
-const ERR = { rate_limited: 'That’s a lot of posts. Give it a minute.', empty: 'Write something first.', not_joining: 'Joining has closed for this round.', signin: 'Your pass expired. Get in again.', unavailable: 'Couldn’t reach the party. Try again.' }
+const ERR = { rate_limited: 'That’s a lot of posts. Give it a minute.', empty: 'Write something first.', not_joining: 'Joining has closed for this round.', signin: 'Your pass expired. Scan the big screen again.', vulgar: 'Keep it party-friendly. Try different words.', unavailable: 'Couldn’t reach the party. Try again.' }
 
 function Landing() {
   return (
-    <main className="phone landing">
+    <main className="phone landing festive">
+      <Snow />
       <span className="mark" role="img" aria-label="Napa Next" />
       <p className="eyebrow">Holiday Gathering · live</p>
-      <h1>Post to the big screen and joust for your team</h1>
-      <p className="lede">Get in with your Napa Next account or your RSVP. No account? RSVP first and you’re in.</p>
-      <div className="actions">
-        <a className="btn primary" href={ENTER}>Get in</a>
-        <a className="btn" href={EVENT}>RSVP</a>
-      </div>
+      <h1>Scan the QR on the big screen to join</h1>
+      <p className="lede">Just your name. No account needed.</p>
+      <p className="note">Hosting tonight? <a href={ENTER}>Sign in with Napa Next</a> for host controls. Not coming yet? <a href={EVENT}>RSVP</a>.</p>
     </main>
   )
 }
@@ -137,6 +137,10 @@ function HostPanel({ state, onChange }) {
         <button className="btn" onClick={() => run('skip')}>Skip this one</button>
         <button className="btn" onClick={() => run(j.auto ? 'auto-off' : 'auto-on')}>{j.auto ? 'Pause auto' : 'Resume auto'}</button>
       </div>
+      <h3>Let people in</h3>
+      <div className="row"><p className="note">Show this to anyone who can’t see the screen. It changes every 10 minutes.</p>{state.join && <JoinQr code={state.join} className="qr host-qr" />}</div>
+      <h3>Yet to join Slack ({state.prospects?.length || 0})</h3>
+      <p className="note">{state.prospects?.length ? state.prospects.map(p => p.name).join(', ') : 'Nobody yet. They’re listed here to invite after the party.'}</p>
       <h3>Venue screen</h3>
       <div className="row">
         <p className="note">{link ? 'Open this on the screen’s computer. It shows the screen only and lasts the night.' : 'Make a view-only link for the screen. No account is signed in there.'}</p>
@@ -162,14 +166,15 @@ export default function Phone() {
   return (
     <>
       <Head><title>Live · Napa Next</title></Head>
-      <main className="phone">
+      <main className="phone festive">
+        <Snow />
         <header className="top">
           <span className="mark small" role="img" aria-label="Napa Next" />
           <div><p className="eyebrow">Holiday Gathering</p><p className="who">{state.me.name} <TeamChip team={state.me.team} /></p></div>
         </header>
         {msg && <p className="alert" role="alert">{msg}</p>}
         {live && <JoustCard active={active} me={state.me} now={now} onChange={m => { setMsg(m); reload() }} />}
-        {!live && <p className="note center">Jousts start about every 10 minutes. Your team: <strong>{TEAM[state.me.team]?.name}</strong> ({TEAM[state.me.team]?.note}).</p>}
+        {!live && <p className="note center">Jousts start about every 10 minutes. Your team: <strong>{TEAM[state.me.team]?.name}</strong> ({state.me.tenure === 'n' ? 'helping them out tonight. Join the Napa Next Slack and you’re in for real' : TEAM[state.me.team]?.note}).</p>}
         <Composer onPosted={reload} />
         <Wall posts={state.wall} host={Boolean(state.me.role)} onChange={reload} />
         {state.me.role && <HostPanel state={state} onChange={reload} />}
