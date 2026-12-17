@@ -84,7 +84,7 @@ export default function Screen() {
         <div className="join">
           <div>
             <p className="url">Scan to join the party</p>
-            <p className="series">Originals {j?.series?.o ?? 0} · Class of 2026 {j?.series?.c ?? 0}{nextIn != null && !jousting ? ` · next joust in ${nextIn} min` : ''}</p>
+            <p className="series">OG’s {j?.series?.o ?? 0} · Class of 2026 {j?.series?.c ?? 0}{nextIn != null && !jousting ? ` · next joust in ${nextIn} min` : ''}</p>
           </div>
           {state?.join ? <JoinQr code={state.join} className="qr" /> : <span className="qr" />}
           <span className="mark small" role="img" aria-label="Napa Next" />

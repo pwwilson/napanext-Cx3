@@ -53,7 +53,7 @@ function JoustCard({ active, me, now, onChange }) {
         <p className="eyebrow">Joust in {left}s</p>
         <h2>{active.joined ? 'You’re in. Get ready to smash.' : `Joust for ${mine?.name}`}</h2>
         <div className="row">
-          <p className="note">Teams: {active.score.o.players} Originals · {active.score.c.players} Class of 2026</p>
+          <p className="note">Teams: {active.score.o.players} OG’s · {active.score.c.players} Class of 2026</p>
           {!active.joined && <button className="btn primary" onClick={async () => { const r = await act({ action: 'join' }); onChange(r.error ? ERR[r.error] || ERR.unavailable : ''); }}>Join</button>}
         </div>
       </section>
@@ -131,7 +131,7 @@ function HostPanel({ state, onChange }) {
   return (
     <section className="card host">
       <h2>Host controls</h2>
-      <p className="note">Series: Originals {j.series.o} · Class of 2026 {j.series.c}. {j.auto ? (nextIn != null ? `Next joust in about ${nextIn} min.` : '') : 'Automatic jousts are paused.'}</p>
+      <p className="note">Series: OG’s {j.series.o} · Class of 2026 {j.series.c}. {j.auto ? (nextIn != null ? `Next joust in about ${nextIn} min.` : '') : 'Automatic jousts are paused.'}</p>
       <div className="actions">
         <button className="btn primary" onClick={() => run('joust-now')}>Joust now</button>
         <button className="btn" onClick={() => run('skip')}>Skip this one</button>

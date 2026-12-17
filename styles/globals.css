@@ -116,20 +116,20 @@ select { appearance: none; -webkit-appearance: none; padding-right: 44px; backgr
 .festive-screen .bar { border-top: 0; box-shadow: 0 -.3vw 0 #2C333E; background-image: radial-gradient(circle at 1vw .25vw, #E5B244 .32vw, transparent .4vw), radial-gradient(circle at 3vw .25vw, #5FA37E .32vw, transparent .4vw), radial-gradient(circle at 5vw .25vw, #E8627A .32vw, transparent .4vw); background-size: 6vw .6vw; background-repeat: repeat-x; }
 .festive-screen .qr { width: 8vw; height: 8vw; }
 /* "Who's here" card for the loop; the big screen is always dark. */
-.tally { position: fixed; inset: 0; background: #12161D; color: #F4F0E8; display: grid; align-content: center; gap: 1.2vw; padding: 4vw 7vw; overflow: hidden; }
+.tally { position: fixed; inset: 0; background: #12161D; color: #F4F0E8; display: grid; align-content: center; gap: 1.6vw; padding: 5vw 8vw; overflow: hidden; }
 .tally > :not(.snow) { position: relative; z-index: 1; }
 .tally .snow i { color: #F4F0E8; opacity: .4; }
 .tally .eyebrow { color: #E5B244; font-size: 1.3vw; }
 .tally h1 { color: #F4F0E8; font-size: 5vw; }
 .tally-total { font-size: 1.8vw; color: #DCD6CC; }
 .tally-total strong { color: #F4F0E8; font-size: 2.6vw; }
-.tally-chart { width: 100%; max-height: 52vh; }
-.t-label { fill: #F4F0E8; font: 800 40px var(--face); }
-.t-note { fill: #BBB4AA; font: 600 22px var(--mono); }
+.tally-chart { display: block; height: 44vh; width: auto; max-width: 100%; margin-top: 1.4vw; }
+.t-label { fill: #F4F0E8; font: 800 38px var(--face); }
+.t-note { fill: #BBB4AA; font: 600 19px var(--mono); }
 .t-track { fill: #1D222B; }
 .t-bar { transition: width .8s cubic-bezier(.2, .9, .3, 1.1); }
 .t-value { fill: #16130F; font: 800 36px var(--face); }
-.tally-series { font: 600 1.3vw var(--mono); color: #BBB4AA; }
+.tally-series { font: 600 1.3vw var(--mono); color: #BBB4AA; margin-top: 2.4vw; padding-top: 1.4vw; border-top: 1px solid #2C333E; }
 @keyframes fall { to { transform: translate(var(--drift, 2vw), 110vh); } }
 @keyframes spin { to { transform: rotate(calc(var(--spin, 1) * 360deg)); } }
 @keyframes twinkle { 50% { filter: brightness(1.35); } }
