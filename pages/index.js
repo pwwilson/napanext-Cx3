@@ -8,7 +8,7 @@ const ENTER = 'https://napanext.co/live/enter'
 const EVENT = 'https://napanext.co/e/9rMuk5fwJL'
 const TYPES = { compliment: 'Compliment', wish: 'Wish for 2027', caption: 'Caption the photo' }
 const PROMPT = { compliment: 'Say something nice about them', wish: 'In 2027, we will…', caption: 'What’s happening in this picture?' }
-const ERR = { rate_limited: 'That’s a lot of posts. Give it a minute.', empty: 'Write something first.', not_joining: 'Joining has closed for this round.', signin: 'Your pass expired. Scan the big screen again.', vulgar: 'Keep it party-friendly. Try different words.', unavailable: 'Couldn’t reach the party. Try again.' }
+const ERR = { rate_limited: 'That’s a lot of posts. Give it a minute.', empty: 'Write something first.', not_joining: 'Joining has closed for this round.', signin: 'Your pass expired. Scan the flyer again.', vulgar: 'Keep it party-friendly. Try different words.', unavailable: 'Couldn’t reach the party. Try again.' }
 
 function Landing() {
   return (
@@ -16,8 +16,8 @@ function Landing() {
       <Snow />
       <span className="mark" role="img" aria-label="Napa Next" />
       <p className="eyebrow">Holiday Gathering · live</p>
-      <h1>Scan the QR on the big screen to join</h1>
-      <p className="lede">Just your name. No account needed.</p>
+      <h1>Check in and join the fun</h1>
+      <p className="lede">Just your name. No account needed. <a href="/join">Check in now</a>.</p>
       <p className="note">Hosting tonight? <a href={ENTER}>Sign in with Napa Next</a> for host controls. Not coming yet? <a href={EVENT}>RSVP</a>.</p>
     </main>
   )
@@ -138,7 +138,7 @@ function HostPanel({ state, onChange }) {
         <button className="btn" onClick={() => run(j.auto ? 'auto-off' : 'auto-on')}>{j.auto ? 'Pause auto' : 'Resume auto'}</button>
       </div>
       <h3>Let people in</h3>
-      <div className="row"><p className="note">Show this to anyone who can’t see the screen. It changes every 10 minutes.</p>{state.join && <JoinQr code={state.join} className="qr host-qr" />}</div>
+      <div className="row"><p className="note">Show this to anyone without a flyer. It is the same link as the flyer. <a href="/api/log">Download the record</a> of everything tonight.</p><JoinQr className="qr host-qr" /></div>
       <h3>Yet to join Slack ({state.prospects?.length || 0})</h3>
       <p className="note">{state.prospects?.length ? state.prospects.map(p => p.name).join(', ') : 'Nobody yet. They’re listed here to invite after the party.'}</p>
       <h3>Venue screen</h3>

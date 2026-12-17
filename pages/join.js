@@ -8,14 +8,15 @@ const TENURE = [
   { id: 'n', label: 'Not yet!', note: 'We’ll save you a seat' },
 ]
 const ERR = {
-  code: 'That code has gone stale. Scan the QR on the big screen again.',
+  code: 'That code has gone stale. Scan the QR on the flyer instead.',
+  closed: 'The room opens on event nights. See you at the next one.',
   name: 'Tell us your name, even a funny one.',
   vulgar: 'Keep it party-friendly. Try another name.',
   tenure: 'Pick when you joined the Napa Next Slack.',
   unavailable: 'Couldn’t reach the party. Try again.',
 }
 
-/** Scan the big screen, say your name, say when you joined Slack, and you're in. No account. */
+/** Scan the flyer, say your name, say when you joined Slack, and you're in. No account. */
 export default function Join() {
   const [code, setCode] = useState(null)
   const [name, setName] = useState('')
@@ -47,12 +48,10 @@ export default function Join() {
       <header className="festive-head">
         <span className="mark" role="img" aria-label="Napa Next" />
         <p className="eyebrow">Holiday Gathering · live</p>
-        <h1>You’re in the room. Join the fun.</h1>
+        <h1>Check in and join the fun.</h1>
         <p className="lede">Post to the big screen and joust for your team.</p>
       </header>
-      {!code ? (
-        <section className="card center"><p>Scan the QR code on the big screen to join.</p></section>
-      ) : (
+      {(
         <form className="card join-form" onSubmit={submit}>
           <label>Your name
             <input type="text" value={name} maxLength={40} autoComplete="nickname" autoCapitalize="words" enterKeyHint="next"
