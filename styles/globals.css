@@ -168,7 +168,7 @@ select { appearance: none; -webkit-appearance: none; padding-right: 44px; backgr
 @keyframes ag-rule-out { to { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .agtech-svg .ag-in { opacity: 1; } .agtech-svg .ag-rule { transform: none; } }
 /* Shareable preview: the card in a clean frame. Dark, like the room it plays in. */
-.showcase { min-height: 100svh; background: #0F1713; color: #DCD6CC; display: grid; align-content: center; justify-items: center; gap: 22px; padding: 28px 20px 40px; }
+.showcase { min-height: 100svh; background: #0F1713; color: #DCD6CC; display: grid; align-content: start; justify-items: center; gap: 22px; padding: 28px 20px 40px; }
 .showcase-head { display: flex; align-items: center; gap: 12px; width: min(1200px, 100%); }
 .showcase .mark.small { background: #F4F0E8; }
 .showcase .eyebrow { color: #BBB4AA; }
