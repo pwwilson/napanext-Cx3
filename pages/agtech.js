@@ -2,7 +2,7 @@ import Head from 'next/head'
 import { useEffect, useRef } from 'react'
 
 // Patrick's AgTech card (Dec 16), kept exactly as designed and brought to life for the screen loop:
-// the field lines sway in the wind, a few leaves drift across, and the sections arrive in turn each time
+// the field lines and a band of tall grass sway in the wind, a leaf or two drifts across, and the sections arrive in turn each time
 // the card comes round. Everything holds still for reduced motion.
 const GROUPS = [
   ['NAPA NEXT  /  HOLIDAY GATHERING', 'AgTech opportunities', 'From the California AgTech Alliance’s events & open calls'],
@@ -11,7 +11,23 @@ const GROUPS = [
   ['Find details and more open calls', 'calagtechalliance.org/events-opportunities', 'QR code'],
 ]
 const NS = 'http://www.w3.org/2000/svg'
-const LEAF = 'M0 -9C6 -6 7 3 0 9C-7 3 -6 -6 0 -9ZM0 -9V9'
+// A five-lobed vine leaf: lobes from a cosine around the centre, a sinus where the stem joins, and a
+// fine saw edge. Veins run from the base to each lobe tip.
+const VINE = (() => {
+  const pts = []
+  for (let k = 0; k <= 180; k++) {
+    const a = k / 180 * Math.PI * 2
+    const sinus = 1 - 0.6 * Math.exp(-((a - Math.PI) ** 2) / 0.05)
+    const r = 9 * (0.86 + 0.14 * Math.cos(5 * a)) * sinus
+    pts.push(`${(Math.sin(a) * r).toFixed(2)} ${(-Math.cos(a) * r + 1.5).toFixed(2)}`)
+  }
+  const edge = 'M' + pts.join('L') + 'Z'
+  const veins = [0, 72, -72, 144, -144].map(d => {
+    const a = d * Math.PI / 180, r = 7.6
+    return `M0 4L${(Math.sin(a) * r).toFixed(2)} ${(-Math.cos(a) * r + 1.5).toFixed(2)}`
+  }).join('') + 'M0 4L0 11'
+  return { edge, veins }
+})()
 
 export default function AgTech() {
   const host = useRef(null)
@@ -23,7 +39,7 @@ export default function AgTech() {
       host.current.innerHTML = text
       const svg = host.current.querySelector('svg')
       svg.removeAttribute('width'); svg.removeAttribute('height')
-      svg.setAttribute('preserveAspectRatio', 'xMidYMid slice')
+      svg.setAttribute('preserveAspectRatio', 'xMidYMid meet')
       // Sections arrive in order; the rules draw across.
       // Animate a wrapper, never the element, so a drawn position (the QR's own transform) is kept.
       const animate = (el, cls, i) => {
@@ -49,15 +65,38 @@ export default function AgTech() {
       const layer = document.createElementNS(NS, 'g')
       layer.setAttribute('class', 'ag-leaves')
       svg.insertBefore(layer, lines.length ? lines[lines.length - 1].el.nextSibling : svg.children[1])
-      const leaves = Array.from({ length: 9 }, (_, i) => {
-        const p = document.createElementNS(NS, 'path')
-        p.setAttribute('d', LEAF)
-        p.setAttribute('fill', i % 3 ? '#678073' : '#f5ba76')
-        p.setAttribute('stroke', '#172822'); p.setAttribute('stroke-width', '1')
+      const leaves = Array.from({ length: 2 }, (_, i) => {
+        const p = document.createElementNS(NS, 'g')
+        const leaf = document.createElementNS(NS, 'path'), veins = document.createElementNS(NS, 'path')
+        leaf.setAttribute('d', VINE.edge)
+        leaf.setAttribute('fill', i ? '#678073' : '#f5ba76')
+        veins.setAttribute('d', VINE.veins)
+        veins.setAttribute('stroke', '#172822'); veins.setAttribute('stroke-width', '0.7'); veins.setAttribute('fill', 'none'); veins.setAttribute('stroke-linecap', 'round')
+        p.append(leaf, veins)
         p.setAttribute('opacity', '0')
         layer.appendChild(p)
-        return { p, x: -60 - i * 260, y: 120 + (i * 137) % 760, speed: 38 + (i * 13) % 26, spin: (i % 2 ? 1 : -1) * (20 + i * 3), size: 2 + (i % 4) * 0.5, phase: i * 1.7 }
+        return { p, x: -60 - i * 1150, y: 300 + i * 260, speed: 44 + i * 9, spin: i ? -24 : 28, size: 2.4 + i * 0.4, phase: i * 1.7 }
       })
+      // Tall grass along the bottom edge, behind the words, bending with the same gusts.
+      const meadow = document.createElementNS(NS, 'g')
+      meadow.setAttribute('class', 'ag-grass')
+      layer.parentNode.insertBefore(meadow, layer)
+      const blades = Array.from({ length: 84 }, (_, i) => {
+        const rand = k => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v) }
+        const el = document.createElementNS(NS, 'path')
+        el.setAttribute('fill', ['#2b3f34', '#32453a', '#3f5a4b', '#4f6b5c'][Math.floor(rand(1) * 4)])
+        el.setAttribute('opacity', (0.55 + rand(2) * 0.35).toFixed(2))
+        meadow.appendChild(el)
+        return { el, x: i * 23.2 + rand(3) * 16 - 8, h: 90 + rand(4) * 170 * (0.6 + 0.4 * Math.sin(i * 0.21) ** 2), w: 3 + rand(5) * 4, lean: rand(6) * 24 - 12, phase: rand(7) * 6 }
+      })
+      const drawGrass = (t, gust) => {
+        for (const b of blades) {
+          const bend = b.lean + (Math.sin(t * 1.1 + b.x * 0.004 + b.phase * 0.3) * 0.7 + 0.5) * 34 * gust * (b.h / 220)
+          const base = 1084, tipX = b.x + bend, tipY = base - b.h + Math.abs(bend) * 0.25, midY = base - b.h * 0.55
+          b.el.setAttribute('d', `M${(b.x - b.w).toFixed(1)} ${base}Q${(b.x - b.w * 0.4 + bend * 0.35).toFixed(1)} ${midY.toFixed(1)} ${tipX.toFixed(1)} ${tipY.toFixed(1)}Q${(b.x + b.w * 0.4 + bend * 0.35).toFixed(1)} ${midY.toFixed(1)} ${(b.x + b.w).toFixed(1)} ${base}Z`)
+        }
+      }
+      drawGrass(0, 0.7)
       if (still) return
       const tick = now => {
         if (stop) return
@@ -65,9 +104,10 @@ export default function AgTech() {
         if (now - last < 33) return // about 30 frames a second is plenty for a breeze
         last = now
         const t = now / 1000
+        const gust = 0.6 + 0.4 * Math.sin(t * 0.23)
+        drawGrass(t, gust)
         for (let i = 0; i < lines.length; i++) {
           const [x0, y0, x1, y1, x2, y2, x3, y3] = lines[i].n
-          const gust = 0.6 + 0.4 * Math.sin(t * 0.23)
           const w = k => Math.sin(t * 0.9 - i * 0.35 + k * 1.1) * 9 * gust
           lines[i].el.setAttribute('d', `M${x0} ${(y0 + w(0) * 0.3).toFixed(1)} C${x1} ${(y1 + w(1)).toFixed(1)} ${x2} ${(y2 + w(2)).toFixed(1)} ${x3} ${(y3 + w(3) * 0.6).toFixed(1)}`)
         }
