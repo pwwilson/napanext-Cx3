@@ -28,11 +28,13 @@ const LEAF_TONES = [
 
 const BASE = 1090 // just below the frame, so no blade shows its foot
 const STEPS = 9
+const HOLD = 12200, OUT = 1800 // on screen, then building off: 14 seconds in all, matching the loop
 
 export default function AgTech() {
   const host = useRef(null)
   useEffect(() => {
     let stop = false, frame = 0, last = 0
+    const timers = []
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches
     fetch('/live/agtech-card.svg').then(r => r.text()).then(text => {
       if (stop || !host.current) return
@@ -157,6 +159,20 @@ export default function AgTech() {
 
       drawGrass(0, 0.7)
       if (still) return
+      // The loop shows this card for 14 seconds. Build off just before that, then build on again
+      // (the loop has moved on by then; a standalone preview simply keeps cycling).
+      const cycle = () => {
+        if (stop || !host.current) return
+        host.current.classList.add('ag-out')
+        timers.push(setTimeout(() => {
+          if (stop || !host.current) return
+          host.current.classList.add('ag-reset'); host.current.classList.remove('ag-out')
+          void host.current.getBoundingClientRect() // restart the entrance
+          host.current.classList.remove('ag-reset')
+          timers.push(setTimeout(cycle, HOLD))
+        }, OUT))
+      }
+      timers.push(setTimeout(cycle, HOLD))
       const tick = now => {
         if (stop) return
         frame = requestAnimationFrame(tick)
@@ -174,7 +190,7 @@ export default function AgTech() {
       }
       frame = requestAnimationFrame(tick)
     }).catch(() => {})
-    return () => { stop = true; cancelAnimationFrame(frame) }
+    return () => { stop = true; cancelAnimationFrame(frame); timers.forEach(clearTimeout) }
   }, [])
   return (
     <main className="agtech-card">

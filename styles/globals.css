@@ -137,6 +137,14 @@ select { appearance: none; -webkit-appearance: none; padding-right: 44px; backgr
 .agtech-svg .ag-rule { transform-box: fill-box; transform-origin: left center; transform: scaleX(0); animation: ag-rule 1.1s cubic-bezier(.6, 0, .2, 1) forwards; animation-delay: calc(.15s + var(--i) * .35s); }
 @keyframes ag-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 @keyframes ag-rule { to { transform: none; } }
+/* Build off before the slide ends: last in, first out. */
+.agtech-svg.ag-out .ag-in { opacity: 1; animation: ag-out .55s cubic-bezier(.5, 0, .8, .4) forwards; animation-delay: calc((3 - var(--i)) * .2s); }
+.agtech-svg.ag-out .ag-rule { transform: none; transform-origin: right center; animation: ag-rule-out .7s cubic-bezier(.6, 0, .2, 1) forwards; animation-delay: calc((3 - var(--i)) * .2s); }
+.agtech-svg.ag-reset .ag-in, .agtech-svg.ag-reset .ag-rule { animation: none; }
+.agtech-svg .ag-grass, .agtech-svg .ag-leaves { transition: opacity .9s ease; }
+.agtech-svg.ag-out .ag-grass, .agtech-svg.ag-out .ag-leaves { opacity: 0; transition-delay: .5s; }
+@keyframes ag-out { to { opacity: 0; transform: translateY(-14px); } }
+@keyframes ag-rule-out { to { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .agtech-svg .ag-in { opacity: 1; } .agtech-svg .ag-rule { transform: none; } }
 /* Shareable preview: the card in a clean frame. Dark, like the room it plays in. */
 .showcase { min-height: 100svh; background: #0F1713; color: #DCD6CC; display: grid; align-content: center; justify-items: center; gap: 22px; padding: 28px 20px 40px; }
