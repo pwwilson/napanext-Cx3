@@ -4,6 +4,8 @@ import { memoryStore } from '../lib/store.mjs'
 import * as L from '../lib/live.mjs'
 import { sign, verify, emailKey, roomCode, roomCodeValid, ROOM_MINUTES } from '../lib/pass.mjs'
 import { isVulgar } from '../lib/words.mjs'
+import { doorOpen, FLYER_URL } from '../lib/door.mjs'
+import { readLog, slackText } from '../lib/record.mjs'
 
 const T0 = Date.UTC(2026, 11, 18, 2, 0, 0) // 6 PM Pacific, Dec 17
 const person = (n, extra = {}) => ({ sub: `acct:00000000-0000-4000-8000-${String(n).padStart(12, '0')}`, name: 'Guest ' + n, eh: null, role: null, ...extra })
@@ -182,4 +184,41 @@ test('vulgar posts never reach the wall', async () => {
   assert.equal((await L.addPost(s, guest(4, 'c'), { type: 'wish', message: 'more f*cking cake' }, T0)).error, undefined) // masked word passes; hosts can hide
   assert.equal((await L.addPost(s, guest(4, 'c'), { type: 'wish', message: 'more fucking cake' }, T0)).error, 'vulgar')
   assert.equal((await L.addPost(s, guest(4, 'c'), { type: 'compliment', to: 'Dickhead', message: 'nice' }, T0)).error, 'vulgar')
+})
+
+test('the flyer door is open on event night only, and the flyer link is tagged', () => {
+  assert.equal(doorOpen(T0)?.name, 'Holiday Gathering 2026')
+  assert.equal(doorOpen(Date.UTC(2026, 11, 16, 2, 0, 0)), null)
+  assert.equal(doorOpen(Date.UTC(2026, 11, 19, 2, 0, 0)), null)
+  assert.match(FLYER_URL, /^https:\/\/napanext\.co\/.*#src=flyer$/)
+})
+
+test('everything people do is kept in order: arrivals, posts, rides and joust results', async () => {
+  const s = memoryStore()
+  const a = person(1, { tenure: 'o', via: 'flyer' }), b = person(2, { tenure: 'c' })
+  await L.arrive(s, a, T0); await L.arrive(s, a, T0 + 1); await L.arrive(s, b, T0 + 2)
+  await L.addPost(s, a, { type: 'wish', message: 'More demos' }, T0 + 3)
+  await L.hostAction(s, 'joust-now', T0 + 10)
+  await L.join(s, a, T0 + 20); await L.join(s, a, T0 + 21); await L.join(s, b, T0 + 22)
+  const j = await L.currentJoust(s)
+  await L.taps(s, a, j.id, 30, L.smashStart(j) + 5000)
+  await L.result(s, j, L.smashEnd(j) + 2000); await L.result(s, j, L.smashEnd(j) + 3000)
+  await L.moderate(s, host, 'x', true)
+  const log = await readLog(s)
+  assert.deepEqual(log.map(e => e.t), ['arrive', 'arrive', 'post', 'ride', 'ride', 'joust', 'hide'])
+  assert.equal(log[0].via, 'flyer')
+  assert.equal(log[2].message, 'More demos')
+  const joust = log[5]
+  assert.equal(joust.winner, 'o')
+  assert.deepEqual(joust.riders.find(r => r.sub === a.sub), { sub: a.sub, team: 'o', taps: 30 })
+})
+
+test('Slack alerts use Slack formatting and escape what guests type', () => {
+  assert.equal(slackText({ t: 'arrive', name: 'A <b> & C', tenure: 'n' }), ':wave: *A &lt;b&gt; &amp; C* checked in · yet to join Slack')
+  assert.equal(slackText({ t: 'post', type: 'compliment', name: 'Kyle', to: 'Luke', message: 'Great\ntalk' }), '*Compliment* from Kyle to Luke\n> Great\n> talk')
+  const score = { o: { players: 2, average: 6.5 }, c: { players: 1, average: 4 } }
+  assert.equal(slackText({ t: 'joust', winner: 'o', score }), ':crossed_swords: *Joust* · OG’s win\nOG’s 6.5 (2 in) · Class of 2026 4 (1 in) taps per player')
+  assert.equal(slackText({ t: 'joust', winner: 'none', score }), null)
+  assert.equal(slackText({ t: 'ride' }), null)
+  for (const e of [{ t: 'arrive', name: 'x', tenure: 'o' }, { t: 'post', type: 'wish', name: 'x', message: 'y' }]) assert.doesNotMatch(slackText(e), /\*\*|\]\(/)
 })

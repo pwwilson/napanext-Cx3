@@ -23,7 +23,7 @@ export default function Tally() {
       <Head><title>Who’s here · Napa Next</title></Head>
       <Snow />
       <p className="eyebrow">Live tonight</p>
-      {total === 0 ? <JoinPrompt code={state?.join} title="Be the first on the board" /> : (
+      {total === 0 ? <JoinPrompt title="Be the first on the board" /> : (
         <>
           <h1>Who’s here</h1>
           <p className="tally-total"><strong>{total}</strong> joined from their phones{data.posts ? ` · ${data.posts} ${data.posts === 1 ? 'post' : 'posts'} on the wall` : ''}</p>

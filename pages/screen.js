@@ -56,6 +56,7 @@ export default function Screen() {
     setToken(saved || '')
   }, [])
   const { state, status, now } = useLive({ screenToken: token || null, fast: 500, slow: 1500, enabled: Boolean(token) })
+  const [kind, setKind] = useState(null)
   const [, tick] = useState(0)
   useEffect(() => { const id = setInterval(() => tick(x => x + 1), 200); return () => clearInterval(id) }, [])
   if (token === null) return null
@@ -64,15 +65,25 @@ export default function Screen() {
   const jousting = active && phaseAt(active, now()) !== 'done'
   const words = jousting ? joustWords(active, now()) : null
   const j = state?.joust
+  // Videos play full bleed: no footer and no QR over them. A fresh wall post slides in for a few seconds instead.
+  const full = kind === 'video' && !jousting
+  const newest = (state?.wall || []).find(p => p.onScreen)
+  const toast = newest && now() - newest.at < 24_000 ? newest : null
   const played = (j?.series?.o ?? 0) + (j?.series?.c ?? 0) > 0
   const joining = jousting && phaseAt(active, now()) === 'join'
   const nextIn = j?.auto && j?.next ? Math.max(0, Math.round((j.next - now()) / 60_000)) : null
   return (
-    <main className="screen festive-screen">
+    <main className={`screen festive-screen${full ? ' full' : ''}`}>
       <Head><title>Napa Next · Holiday Gathering</title></Head>
       <Script src="/live/dop.js" strategy="afterInteractive" />
       <div className="stage">
-        {state && <Loop items={state.loop || []} paused={Boolean(jousting)} />}
+        {state && <Loop items={state.loop || []} paused={Boolean(jousting)} onItem={it => setKind(it?.kind || null)} />}
+        {full && toast && (
+          <div className="toast" key={toast.id} style={{ '--team': TEAM[toast.team]?.color }}>
+            <p className="meta">{TYPES[toast.type]}{toast.to ? ` to ${toast.to}` : ''} · {toast.name}</p>
+            <p className="msg">{toast.message}</p>
+          </div>
+        )}
         {jousting && (
           <div className="joust-overlay">
             <div className="joust-head">
@@ -86,22 +97,22 @@ export default function Screen() {
               <div className="words"><p className="big">{words.big}</p><p className="small">{words.small}</p></div>
             </div>
             <JoustStage active={active} now={now} className="joust-canvas" />
-            {joining && state?.join && <div className="joust-scan"><JoinQr code={state.join} className="qr" label="Scan to play the joust" /><p>Scan to play</p></div>}
+            {joining && <div className="joust-scan"><JoinQr className="qr" label="Scan to play the joust" /><p>Scan to play</p></div>}
           </div>
         )}
       </div>
-      <footer className="bar">
+      {!full && <footer className="bar">
         <WallCard posts={state?.wall || []} />
         <div className="join">
           <div>
-            <p className="url">Scan to join in</p>
+            <p className="url">Scan to check in</p>
             <p className="how">Phone camera · pick a name · you’re on the screen</p>
             {(played || (nextIn != null && !jousting)) && <p className="series">{played ? `OG’s ${j.series.o} · Class of 2026 ${j.series.c}` : ''}{played && nextIn != null && !jousting ? ' · ' : ''}{nextIn != null && !jousting ? `next joust in ${nextIn} min` : ''}</p>}
           </div>
-          {state?.join ? <JoinQr code={state.join} className="qr" /> : <span className="qr" />}
+          <JoinQr className="qr" />
           <span className="mark small" role="img" aria-label="Napa Next" />
         </div>
-      </footer>
+      </footer>}
       {status === 'offline' && <p className="offline">Reconnecting…</p>}
     </main>
   )
