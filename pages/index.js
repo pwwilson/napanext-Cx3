@@ -138,7 +138,7 @@ function HostPanel({ state, onChange }) {
         <button className="btn" onClick={() => run(j.auto ? 'auto-off' : 'auto-on')}>{j.auto ? 'Pause auto' : 'Resume auto'}</button>
       </div>
       <h3>Let people in</h3>
-      <div className="row"><p className="note">Show this to anyone without a flyer. It is the same link as the flyer. <a href="/api/log">Download the record</a> of everything tonight.</p><JoinQr className="qr host-qr" /></div>
+      <div className="row"><p className="note">Show this to anyone without a flyer. It opens the same check-in as the flyer. <a href="/api/log">Download the record</a> of everything tonight.</p><JoinQr className="qr host-qr" /></div>
       <h3>Yet to join Slack ({state.prospects?.length || 0})</h3>
       <p className="note">{state.prospects?.length ? state.prospects.map(p => p.name).join(', ') : 'Nobody yet. They’re listed here to invite after the party.'}</p>
       <h3>Venue screen</h3>
