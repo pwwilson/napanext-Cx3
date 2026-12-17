@@ -7,10 +7,13 @@ import JoinQr from '../components/JoinQr'
 
 const TYPES = { compliment: 'Compliment', wish: 'Wish for 2027', caption: 'Caption' }
 
-function Loop({ items, paused }) {
+/** Plays the playlist in order. `step` and `onItem` let a rehearsal page skip around and show what's on. */
+export function Loop({ items, paused, step = 0, onItem }) {
   const [i, setI] = useState(0)
   const item = items[i % items.length]
   const next = () => setI(x => (x + 1) % items.length)
+  useEffect(() => { if (step) setI(x => (x + (step > 0 ? 1 : items.length - 1)) % items.length) }, [step]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { onItem?.(item, i % items.length) }, [i]) // eslint-disable-line react-hooks/exhaustive-deps
   const video = useRef(null)
   useEffect(() => {
     if (item?.kind !== 'page') return
