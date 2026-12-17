@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { TEAM, phaseAt, smashEnd, smashStart } from './useLive'
 
-// Two Doppelings with candy-cane lances: Originals on the left, Class of 2026 on the right.
+// Two Doppelings with candy-cane lances: OG’s on the left, Class of 2026 on the right.
 // The run is tied to stride length so feet never slide; the result comes from the server.
 const ORDER = ['o', 'c']
 const RUN_DELAY = 1600 // ms after the smash ends, by which the server has settled the result

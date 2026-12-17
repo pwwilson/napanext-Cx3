@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 export const TEAM = {
-  o: { name: 'Originals', note: 'in Slack before 2026', color: '#E5B244', look: 'mop' },
+  o: { name: 'OG’s', note: 'in Slack before 2026', color: '#E5B244', look: 'mop' },
   c: { name: 'Class of 2026', note: 'joined in 2026', color: '#86B0D8', look: 'beanie' },
 }
 export const STEPS = { join: 60_000, countdown: 3_000, smash: 8_000, result: 18_000 }

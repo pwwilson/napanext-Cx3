@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import Snow from '../components/Snow'
 
 const TENURE = [
-  { id: 'o', label: 'Before 2026', note: 'You’re an Original' },
+  { id: 'o', label: 'Before 2026', note: 'You’re an OG' },
   { id: 'c', label: 'In 2026', note: 'You’re Class of 2026' },
   { id: 'n', label: 'Not yet!', note: 'We’ll save you a seat' },
 ]
