@@ -64,6 +64,8 @@ export default function Screen() {
   const jousting = active && phaseAt(active, now()) !== 'done'
   const words = jousting ? joustWords(active, now()) : null
   const j = state?.joust
+  const played = (j?.series?.o ?? 0) + (j?.series?.c ?? 0) > 0
+  const joining = jousting && phaseAt(active, now()) === 'join'
   const nextIn = j?.auto && j?.next ? Math.max(0, Math.round((j.next - now()) / 60_000)) : null
   return (
     <main className="screen festive-screen">
@@ -77,13 +79,14 @@ export default function Screen() {
               {['o', 'c'].map(k => (
                 <div key={k} className={`side ${k}`} style={{ '--team': TEAM[k].color }}>
                   <p className="name">{TEAM[k].name}</p>
-                  <p className="stat">{active.score[k].players} in · {active.score[k].average} avg</p>
+                  <p className="stat">{active.score[k].players ? `${active.score[k].players} in · ${active.score[k].average} avg` : 'Needs riders'}</p>
                   <i style={{ '--fill': `${Math.min(100, active.score[k].average / 0.8)}%` }} />
                 </div>
               ))}
               <div className="words"><p className="big">{words.big}</p><p className="small">{words.small}</p></div>
             </div>
             <JoustStage active={active} now={now} className="joust-canvas" />
+            {joining && state?.join && <div className="joust-scan"><JoinQr code={state.join} className="qr" label="Scan to play the joust" /><p>Scan to play</p></div>}
           </div>
         )}
       </div>
@@ -91,8 +94,9 @@ export default function Screen() {
         <WallCard posts={state?.wall || []} />
         <div className="join">
           <div>
-            <p className="url">Scan to join the party</p>
-            <p className="series">OG’s {j?.series?.o ?? 0} · Class of 2026 {j?.series?.c ?? 0}{nextIn != null && !jousting ? ` · next joust in ${nextIn} min` : ''}</p>
+            <p className="url">Scan to join in</p>
+            <p className="how">Phone camera · pick a name · you’re on the screen</p>
+            {(played || (nextIn != null && !jousting)) && <p className="series">{played ? `OG’s ${j.series.o} · Class of 2026 ${j.series.c}` : ''}{played && nextIn != null && !jousting ? ' · ' : ''}{nextIn != null && !jousting ? `next joust in ${nextIn} min` : ''}</p>}
           </div>
           {state?.join ? <JoinQr code={state.join} className="qr" /> : <span className="qr" />}
           <span className="mark small" role="img" aria-label="Napa Next" />

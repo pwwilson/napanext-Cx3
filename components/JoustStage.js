@@ -49,12 +49,12 @@ export function paintJoust(ctx, W, H, active, nowMs, still) {
 /** The headline for the moment: countdown seconds, smash timer or the winner. */
 export function joustWords(active, nowMs) {
   const phase = phaseAt(active, nowMs), r = active?.result
-  if (phase === 'join') return { big: 'Joust!', small: `Join on your phone · ${Math.max(0, Math.ceil((smashStart(active) - 3000 - nowMs) / 1000))}s` }
+  if (phase === 'join') return { big: 'Joust!', small: `Scan the code to play · ${Math.max(0, Math.ceil((smashStart(active) - 3000 - nowMs) / 1000))}s` }
   if (phase === 'countdown') return { big: String(Math.max(1, Math.ceil((smashStart(active) - nowMs) / 1000))), small: 'Get ready to smash' }
   if (phase === 'smash') return { big: 'SMASH!', small: (s => `${s} second${s === 1 ? '' : 's'} left`)(Math.max(0, Math.ceil((smashEnd(active) - nowMs) / 1000))) }
   if (phase === 'result') {
     if (!r) return { big: 'And…', small: '' }
-    if (r.winner === 'none') return { big: 'Nobody joined', small: 'Next time, grab your phone' }
+    if (r.winner === 'none') return { big: 'Nobody joined', small: 'Scan the code to play the next one' }
     if (nowMs < smashEnd(active) + RUN_DELAY + 1500) return { big: 'Charge!', small: '' }
     return r.winner === 'tie' ? { big: 'Dead heat!', small: 'Both knights down' } : { big: `${TEAM[r.winner].name} win!`, small: `${r.score[r.winner].average} taps per player` }
   }
