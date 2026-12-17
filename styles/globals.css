@@ -202,3 +202,10 @@ video.loop-item { object-fit: contain; }
 @keyframes twinkle { 50% { filter: brightness(1.35); } }
 @keyframes drop { from { transform: translateY(-1.2vw); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Local presentation copy: a small strip to connect the live room. Out of the way of the picture. */
+.locallink { position: absolute; left: 1vw; top: 1vw; z-index: 30; display: grid; gap: .5vw; max-width: 34vw; padding: .9vw 1vw; border-radius: .7vw; background: rgba(18, 22, 29, .92); box-shadow: 0 0 0 1px #2B323D; font: 600 1vw/1.35 var(--face); color: #F4F0E8; }
+.locallink span { display: flex; gap: .5vw; }
+.locallink input { flex: 1; min-width: 0; font: 500 .9vw var(--mono); padding: .5vw .6vw; border-radius: .4vw; border: 1px solid #3A4352; background: #12161D; color: #F4F0E8; }
+.locallink .btn.quiet { background: transparent; box-shadow: inset 0 0 0 1.5px #3A4352; color: #F4F0E8; }
+.locallink small { font: 500 .8vw var(--mono); color: #A9B0BC; }
