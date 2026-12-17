@@ -24,7 +24,12 @@ export function Loop({ items, paused, step = 0, onItem }) {
   if (!item) return null
   return item.kind === 'page'
     ? <iframe key={i} className="loop-item" src={item.url} title={item.title} allow="autoplay" sandbox="allow-scripts allow-same-origin" />
-    : <video key={i} ref={video} className="loop-item" src={item.url} autoPlay muted playsInline onEnded={next} onError={next} />
+    : (
+      <video key={i} ref={video} className="loop-item" src={item.url} autoPlay muted playsInline onEnded={next} onError={next} crossOrigin={item.captions ? 'anonymous' : undefined}
+        onLoadedMetadata={e => { for (const tr of e.target.textTracks) tr.mode = 'showing' }}>
+        {item.captions && <track kind="captions" src={item.captions} srcLang="en" label="English" default />}
+      </video>
+    )
 }
 
 function WallCard({ posts }) {
