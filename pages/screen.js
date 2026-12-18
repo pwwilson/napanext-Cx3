@@ -71,15 +71,19 @@ export default function Screen() {
   const [step, setStep] = useState(0)
   const [linking, setLinking] = useState(false)
   const [later, setLater] = useState(false)
+  // Every shortcut answers with a brief note, so a key press is never a guess.
+  const [flash, setFlash] = useState(null)
+  const flashTimer = useRef(null), stepping = useRef(null), soundOn = useRef(false)
+  const say = text => { clearTimeout(flashTimer.current); setFlash({ text, id: Date.now() }); flashTimer.current = setTimeout(() => setFlash(null), 1650) }
   useEffect(() => {
     if (!LOCAL) return
     const key = e => {
       if (e.target.tagName === 'INPUT') return
       const k = e.key.toLowerCase()
-      if (k === 's') setSound(x => !x)
-      else if (k === 'f') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}) }
-      else if (k === 'arrowright') setStep(x => Math.abs(x) + 1)
-      else if (k === 'arrowleft') setStep(x => -(Math.abs(x) + 1))
+      if (k === 's') { soundOn.current = !soundOn.current; setSound(soundOn.current); say(soundOn.current ? 'Sound on' : 'Sound off') }
+      else if (k === 'f') { if (document.fullscreenElement) { document.exitFullscreen(); say('Window') } else { document.documentElement.requestFullscreen().catch(() => {}); say('Full screen') } }
+      else if (k === 'arrowright') { stepping.current = 'Next'; setStep(x => Math.abs(x) + 1) }
+      else if (k === 'arrowleft') { stepping.current = 'Previous'; setStep(x => -(Math.abs(x) + 1)) }
       else if (k === 'l') setLinking(x => !x)
     }
     addEventListener('keydown', key)
@@ -113,7 +117,7 @@ export default function Screen() {
       <Head><title>Napa Next · Holiday Gathering</title></Head>
       <Script src="/live/dop.js" strategy="afterInteractive" />
       <div className="stage">
-        {(state || LOCAL) && <Loop items={LOCAL ? LOCAL_LOOP : state.loop || []} paused={Boolean(jousting)} onItem={it => setKind(it?.kind || null)} sound={sound} step={step} />}
+        {(state || LOCAL) && <Loop items={LOCAL ? LOCAL_LOOP : state.loop || []} paused={Boolean(jousting)} onItem={it => { setKind(it?.kind || null); if (stepping.current && it) { say(`${stepping.current}: ${it.title}`); stepping.current = null } }} sound={sound} step={step} />}
         {full && toast && (
           <div className="toast" key={toast.id} style={{ '--team': TEAM[toast.team]?.color }}>
             <p className="meta">{TYPES[toast.type]}{toast.to ? ` to ${toast.to}` : ''} · {toast.name}</p>
@@ -150,6 +154,7 @@ export default function Screen() {
         </div>
       </footer>}
       {status === 'offline' && <p className="offline">Reconnecting…</p>}
+      {LOCAL && flash && <p className="keynote" key={flash.id} role="status"><i />{flash.text}</p>}
       {LOCAL && (linking || (!later && (token === '' || status === 'signin'))) && (
         <form className="locallink" onSubmit={e => { e.preventDefault(); saveLink(e.target.elements.link.value) }}>
           <label htmlFor="link">{status === 'signin' ? 'That screen link has expired. Paste a new one' : 'Paste the screen link from host controls'} to show check-ins and the joust</label>

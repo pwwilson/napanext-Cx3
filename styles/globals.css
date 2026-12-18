@@ -243,3 +243,9 @@ video.loop-item { object-fit: contain; }
 @media (prefers-reduced-motion: reduce) { .sponsors .sp-in { opacity: 1; animation: none; } .sp-photo { animation: none; } }
 .joinprompt-note.joinprompt-slack { margin-top: .9vw; color: #DCD6CC; }
 .joinprompt-slack b { color: #E5B244; }
+
+/* Local shortcuts answer with a small pill, top right: clear of captions, the check-in QR and wall posts. */
+.keynote { position: absolute; top: 1.2vw; right: 1.2vw; z-index: 40; display: flex; align-items: center; gap: .6vw; max-width: 46vw; padding: .55vw 1vw; border-radius: 99vw; background: #1B212B; box-shadow: 0 0 0 1px #2C333E, 0 .6vw 1.6vw -.6vw rgba(5, 8, 12, .8); color: #F4F0E8; font: 600 1.05vw/1.2 var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; animation: keynote 1.65s linear both; }
+.keynote i { flex: none; width: .6vw; height: .6vw; border-radius: 50%; background: #E8627A; }
+@keyframes keynote { 0% { opacity: 0; transform: translateY(-.4vw); } 9% { opacity: 1; transform: none; } 82% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .keynote { animation: none; } }
