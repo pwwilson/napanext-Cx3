@@ -1,6 +1,9 @@
 import Head from 'next/head'
 import Script from 'next/script'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+
+// Tell the screen what is showing before the browser paints, so the bar and the picture change together.
+const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect
 import { useLive, phaseAt, TEAM } from '../components/useLive'
 import JoustStage, { joustWords } from '../components/JoustStage'
 import JoinQr from '../components/JoinQr'
@@ -12,12 +15,14 @@ const LOCAL = process.env.NEXT_PUBLIC_LOCAL_LOOP === '1'
 const TYPES = { compliment: 'Compliment', wish: 'Wish for 2027', caption: 'Caption' }
 
 /** Plays the playlist in order. `step` and `onItem` let a rehearsal page skip around and show what's on. */
-export function Loop({ items, paused, step = 0, onItem, sound = false }) {
+export function Loop({ items, paused, step = 0, onItem, sound = false, control }) {
   const [i, setI] = useState(0)
   const item = items[i % items.length]
   const next = () => setI(x => (x + 1) % items.length)
   useEffect(() => { if (step) setI(x => (x + (step > 0 ? 1 : items.length - 1)) % items.length) }, [step]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { onItem?.(item, i % items.length) }, [i]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Skipping by key: every press moves exactly one item, however fast they come.
+  useEffect(() => { if (control) control.current = d => setI(x => ((x + d) % items.length + items.length) % items.length) })
+  useBeforePaint(() => { onItem?.(item, i % items.length) }, [i]) // eslint-disable-line react-hooks/exhaustive-deps
   const video = useRef(null)
   const left = useRef({ i: -1, ms: 0 })
   useEffect(() => { left.current = { i: -1, ms: 0 } }, [i]) // a card always starts with its full time
@@ -72,7 +77,7 @@ export default function Screen() {
   }, [])
   // Local controls: Space or P pause, S sound, F full screen, arrows skip, L paste the host's screen link.
   const [sound, setSound] = useState(false)
-  const [step, setStep] = useState(0)
+  const skip = useRef(null)
   const [linking, setLinking] = useState(false)
   const [later, setLater] = useState(false)
   // Every shortcut answers with a brief note, so a key press is never a guess.
@@ -87,8 +92,8 @@ export default function Screen() {
       const k = e.key.toLowerCase()
       if (k === 's') { soundOn.current = !soundOn.current; setSound(soundOn.current); say(soundOn.current ? 'Sound on' : 'Sound off') }
       else if (k === 'f') { if (document.fullscreenElement) { document.exitFullscreen(); say('Window') } else { document.documentElement.requestFullscreen().catch(() => {}); say('Full screen') } }
-      else if (k === 'arrowright') { stepping.current = 'Next'; setStep(x => Math.abs(x) + 1) }
-      else if (k === 'arrowleft') { stepping.current = 'Previous'; setStep(x => -(Math.abs(x) + 1)) }
+      else if (k === 'arrowright') { if (e.repeat) return; e.preventDefault(); stepping.current = 'Next'; skip.current?.(1) }
+      else if (k === 'arrowleft') { if (e.repeat) return; e.preventDefault(); stepping.current = 'Previous'; skip.current?.(-1) }
       else if (k === 'l') setLinking(x => !x)
       else if (k === ' ' || k === 'p') { e.preventDefault(); held.current = !held.current; setHold(held.current); say(held.current ? 'Paused' : 'Playing') }
     }
@@ -128,7 +133,7 @@ export default function Screen() {
       <Head><title>Napa Next · Holiday Gathering</title></Head>
       <Script src="/live/dop.js" strategy="afterInteractive" />
       <div className="stage">
-        {(state || LOCAL) && <Loop items={LOCAL ? LOCAL_LOOP : state.loop || []} paused={Boolean(jousting) || hold} onItem={it => { setKind(it?.kind || null); setUrl(it?.url || null); if (stepping.current && it) { say(`${stepping.current}: ${it.title}`); stepping.current = null } }} sound={sound} step={step} />}
+        {(state || LOCAL) && <Loop items={LOCAL ? LOCAL_LOOP : state.loop || []} paused={Boolean(jousting) || hold} onItem={it => { setKind(it?.kind || null); setUrl(it?.url || null); if (stepping.current && it) { say(`${stepping.current}: ${it.title}`); stepping.current = null } }} sound={sound} control={skip} />}
         {full && toast && (
           <div className="toast" key={toast.id} style={{ '--team': TEAM[toast.team]?.color }}>
             <p className="meta">{TYPES[toast.type]}{toast.to ? ` to ${toast.to}` : ''} · {toast.name}</p>
@@ -161,7 +166,6 @@ export default function Screen() {
             {(played || (nextIn != null && !jousting)) && <p className="series">{played ? `OG’s ${j.series.o} · Class of 2026 ${j.series.c}` : ''}{played && nextIn != null && !jousting ? ' · ' : ''}{nextIn != null && !jousting ? `next joust in ${nextIn} min` : ''}</p>}
           </div>
           {!ownQr && <JoinQr className="qr" />}
-          <span className="mark small" role="img" aria-label="Napa Next" />
         </div>
       </footer>}
       {status === 'offline' && <p className="offline">Reconnecting…</p>}
