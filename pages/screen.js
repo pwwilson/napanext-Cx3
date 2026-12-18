@@ -23,7 +23,7 @@ export function Loop({ items, paused, step = 0, onItem, sound = false, control }
   // Skipping by key: every press moves exactly one item, however fast they come.
   useEffect(() => { if (control) control.current = d => setI(x => ((x + d) % items.length + items.length) % items.length) })
   useBeforePaint(() => { onItem?.(item, i % items.length) }, [i]) // eslint-disable-line react-hooks/exhaustive-deps
-  const video = useRef(null)
+  const video = useRef(null), frame = useRef(null)
   const left = useRef({ i: -1, ms: 0 })
   useEffect(() => { left.current = { i: -1, ms: 0 } }, [i]) // a card always starts with its full time
   useEffect(() => {
@@ -36,12 +36,24 @@ export function Loop({ items, paused, step = 0, onItem, sound = false, control }
     return () => { clearTimeout(id); left.current.ms = Math.max(0, left.current.ms - (Date.now() - began)) }
   }, [i, item?.kind, item?.seconds, paused]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const v = video.current; if (!v) return; if (paused) v.pause(); else v.play().catch(() => {}) }, [paused, i])
+  // Watchdog: the stage is never left empty. A video that has no picture, or a card that has drawn nothing,
+  // four seconds after its turn began is skipped. A paused loop is left alone.
+  useEffect(() => {
+    if (paused || !item) return
+    const id = setTimeout(() => {
+      if (item.kind === 'video') { const v = video.current; if (!v || v.error || v.readyState < 2) next(); return }
+      let drawn = true
+      try { const d = frame.current?.contentDocument; drawn = Boolean(d?.body && (d.body.innerText.trim() || d.querySelector('svg, img, canvas'))) } catch {} // another site's page can't be read; trust it
+      if (!drawn) next()
+    }, 4000)
+    return () => clearTimeout(id)
+  }, [i, paused]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!item) return null
   return item.kind === 'page'
-    ? <iframe key={i} className="loop-item" src={item.url} title={item.title} allow="autoplay" sandbox="allow-scripts allow-same-origin" />
+    ? <iframe key={i} ref={frame} className="loop-item" src={item.url} title={item.title} allow="autoplay" sandbox="allow-scripts allow-same-origin" />
     : (
       // No captions: a Quick Cut plays as it was produced.
-      <video key={i} ref={video} className="loop-item" src={item.url} autoPlay muted={!sound} playsInline onEnded={next} onError={next} />
+      <video key={i} ref={video} className="loop-item" src={item.url} autoPlay muted={!sound} playsInline onEnded={next} onError={next} onStalled={e => { const v = e.target; setTimeout(() => { if (video.current === v && !v.paused && v.readyState < 3) next() }, 4000) }} />
     )
 }
 
