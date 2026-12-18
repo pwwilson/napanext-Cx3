@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLive, phaseAt, TEAM } from '../components/useLive'
 import JoustStage, { joustWords } from '../components/JoustStage'
 import JoinQr from '../components/JoinQr'
-import { LOCAL_LOOP } from '../lib/loop.mjs'
+import { LOCAL_LOOP, OWN_QR } from '../lib/loop.mjs'
 
 // A local presentation copy: media from this computer, the room's data from the live site.
 const LOCAL = process.env.NEXT_PUBLIC_LOCAL_LOOP === '1'
@@ -19,20 +19,24 @@ export function Loop({ items, paused, step = 0, onItem, sound = false }) {
   useEffect(() => { if (step) setI(x => (x + (step > 0 ? 1 : items.length - 1)) % items.length) }, [step]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { onItem?.(item, i % items.length) }, [i]) // eslint-disable-line react-hooks/exhaustive-deps
   const video = useRef(null)
+  const left = useRef({ i: -1, ms: 0 })
+  useEffect(() => { left.current = { i: -1, ms: 0 } }, [i]) // a card always starts with its full time
   useEffect(() => {
     if (item?.kind !== 'page') return
-    const id = setTimeout(next, (item.seconds || 60) * 1000)
-    return () => clearTimeout(id)
-  }, [i, item?.kind, item?.seconds]) // eslint-disable-line react-hooks/exhaustive-deps
+    // A pause freezes the card's clock: it resumes with the time it had left.
+    if (left.current.i !== i) left.current = { i, ms: (item.seconds || 60) * 1000 }
+    if (paused) return
+    const began = Date.now()
+    const id = setTimeout(next, left.current.ms)
+    return () => { clearTimeout(id); left.current.ms = Math.max(0, left.current.ms - (Date.now() - began)) }
+  }, [i, item?.kind, item?.seconds, paused]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const v = video.current; if (!v) return; if (paused) v.pause(); else v.play().catch(() => {}) }, [paused, i])
   if (!item) return null
   return item.kind === 'page'
     ? <iframe key={i} className="loop-item" src={item.url} title={item.title} allow="autoplay" sandbox="allow-scripts allow-same-origin" />
     : (
-      <video key={i} ref={video} className="loop-item" src={item.url} autoPlay muted={!sound} playsInline onEnded={next} onError={next} crossOrigin={item.captions ? 'anonymous' : undefined}
-        onLoadedMetadata={e => { for (const tr of e.target.textTracks) tr.mode = 'showing' }}>
-        {item.captions && <track kind="captions" src={item.captions} srcLang="en" label="English" default />}
-      </video>
+      // No captions: a Quick Cut plays as it was produced.
+      <video key={i} ref={video} className="loop-item" src={item.url} autoPlay muted={!sound} playsInline onEnded={next} onError={next} />
     )
 }
 
@@ -66,21 +70,27 @@ export default function Screen() {
     }
     setToken(saved || '')
   }, [])
-  // Local controls: S sound, F full screen, arrows skip, L paste the host's screen link.
+  // Local controls: Space or P pause, S sound, F full screen, arrows skip, L paste the host's screen link.
   const [sound, setSound] = useState(false)
   const [step, setStep] = useState(0)
   const [linking, setLinking] = useState(false)
   const [later, setLater] = useState(false)
+  // Every shortcut answers with a brief note, so a key press is never a guess.
+  const [flash, setFlash] = useState(null)
+  const flashTimer = useRef(null), stepping = useRef(null), soundOn = useRef(false), held = useRef(false)
+  const [hold, setHold] = useState(false)
+  const say = text => { clearTimeout(flashTimer.current); setFlash({ text, id: Date.now() }); flashTimer.current = setTimeout(() => setFlash(null), 1650) }
   useEffect(() => {
     if (!LOCAL) return
     const key = e => {
       if (e.target.tagName === 'INPUT') return
       const k = e.key.toLowerCase()
-      if (k === 's') setSound(x => !x)
-      else if (k === 'f') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}) }
-      else if (k === 'arrowright') setStep(x => Math.abs(x) + 1)
-      else if (k === 'arrowleft') setStep(x => -(Math.abs(x) + 1))
+      if (k === 's') { soundOn.current = !soundOn.current; setSound(soundOn.current); say(soundOn.current ? 'Sound on' : 'Sound off') }
+      else if (k === 'f') { if (document.fullscreenElement) { document.exitFullscreen(); say('Window') } else { document.documentElement.requestFullscreen().catch(() => {}); say('Full screen') } }
+      else if (k === 'arrowright') { stepping.current = 'Next'; setStep(x => Math.abs(x) + 1) }
+      else if (k === 'arrowleft') { stepping.current = 'Previous'; setStep(x => -(Math.abs(x) + 1)) }
       else if (k === 'l') setLinking(x => !x)
+      else if (k === ' ' || k === 'p') { e.preventDefault(); held.current = !held.current; setHold(held.current); say(held.current ? 'Paused' : 'Playing') }
     }
     addEventListener('keydown', key)
     return () => removeEventListener('keydown', key)
@@ -93,6 +103,7 @@ export default function Screen() {
   }
   const { state, status, now } = useLive({ screenToken: token || null, fast: 500, slow: 1500, enabled: Boolean(token) })
   const [kind, setKind] = useState(null)
+  const [url, setUrl] = useState(null)
   const [, tick] = useState(0)
   useEffect(() => { const id = setInterval(() => tick(x => x + 1), 200); return () => clearInterval(id) }, [])
   if (token === null) return null
@@ -107,13 +118,17 @@ export default function Screen() {
   const toast = newest && now() - newest.at < 24_000 ? newest : null
   const played = (j?.series?.o ?? 0) + (j?.series?.c ?? 0) > 0
   const joining = jousting && phaseAt(active, now()) === 'join'
+  // One QR at a time: when the card or the joust shows its own code, the bar gives the address instead.
+  const t = state?.tally?.tenure
+  const nobody = !t || t.o + t.c + t.n === 0
+  const ownQr = joining || (kind === 'page' && (OWN_QR.has(url) || (url === '/tally' && nobody)))
   const nextIn = j?.auto && j?.next ? Math.max(0, Math.round((j.next - now()) / 60_000)) : null
   return (
     <main className={`screen festive-screen${full ? ' full' : ''}`}>
       <Head><title>Napa Next · Holiday Gathering</title></Head>
       <Script src="/live/dop.js" strategy="afterInteractive" />
       <div className="stage">
-        {(state || LOCAL) && <Loop items={LOCAL ? LOCAL_LOOP : state.loop || []} paused={Boolean(jousting)} onItem={it => setKind(it?.kind || null)} sound={sound} step={step} />}
+        {(state || LOCAL) && <Loop items={LOCAL ? LOCAL_LOOP : state.loop || []} paused={Boolean(jousting) || hold} onItem={it => { setKind(it?.kind || null); setUrl(it?.url || null); if (stepping.current && it) { say(`${stepping.current}: ${it.title}`); stepping.current = null } }} sound={sound} step={step} />}
         {full && toast && (
           <div className="toast" key={toast.id} style={{ '--team': TEAM[toast.team]?.color }}>
             <p className="meta">{TYPES[toast.type]}{toast.to ? ` to ${toast.to}` : ''} · {toast.name}</p>
@@ -141,19 +156,20 @@ export default function Screen() {
         <WallCard posts={state?.wall || []} />
         <div className="join">
           <div>
-            <p className="url">Scan to check in</p>
-            <p className="how">Phone camera · pick a name · you’re on the screen</p>
+            <p className="url">{ownQr ? 'live.napanext.co/join' : 'Scan to check in'}</p>
+            <p className="how">{ownQr ? 'Or type this on your phone to check in' : 'Phone camera · pick a name · you’re on the screen'}</p>
             {(played || (nextIn != null && !jousting)) && <p className="series">{played ? `OG’s ${j.series.o} · Class of 2026 ${j.series.c}` : ''}{played && nextIn != null && !jousting ? ' · ' : ''}{nextIn != null && !jousting ? `next joust in ${nextIn} min` : ''}</p>}
           </div>
-          <JoinQr className="qr" />
+          {!ownQr && <JoinQr className="qr" />}
           <span className="mark small" role="img" aria-label="Napa Next" />
         </div>
       </footer>}
       {status === 'offline' && <p className="offline">Reconnecting…</p>}
+      {LOCAL && flash && <p className="keynote" key={flash.id} role="status"><i />{flash.text}</p>}
       {LOCAL && (linking || (!later && (token === '' || status === 'signin'))) && (
         <form className="locallink" onSubmit={e => { e.preventDefault(); saveLink(e.target.elements.link.value) }}>
           <label htmlFor="link">{status === 'signin' ? 'That screen link has expired. Paste a new one' : 'Paste the screen link from host controls'} to show check-ins and the joust</label>
-          <small>Keys: S sound · F full screen · arrows skip · L this box</small>
+          <small>Keys: Space pause · S sound · F full screen · arrows skip · L this box</small>
           <span><input id="link" name="link" autoComplete="off" placeholder="https://live.napanext.co/screen#s=…" /><button className="btn small">Connect</button><button type="button" className="btn small quiet" onClick={() => { setLater(true); setLinking(false) }}>Not now</button></span>
         </form>
       )}
