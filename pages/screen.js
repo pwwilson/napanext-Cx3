@@ -4,11 +4,15 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLive, phaseAt, TEAM } from '../components/useLive'
 import JoustStage, { joustWords } from '../components/JoustStage'
 import JoinQr from '../components/JoinQr'
+import { LOCAL_LOOP } from '../lib/loop.mjs'
+
+// A local presentation copy: media from this computer, the room's data from the live site.
+const LOCAL = process.env.NEXT_PUBLIC_LOCAL_LOOP === '1'
 
 const TYPES = { compliment: 'Compliment', wish: 'Wish for 2027', caption: 'Caption' }
 
 /** Plays the playlist in order. `step` and `onItem` let a rehearsal page skip around and show what's on. */
-export function Loop({ items, paused, step = 0, onItem }) {
+export function Loop({ items, paused, step = 0, onItem, sound = false }) {
   const [i, setI] = useState(0)
   const item = items[i % items.length]
   const next = () => setI(x => (x + 1) % items.length)
@@ -25,7 +29,7 @@ export function Loop({ items, paused, step = 0, onItem }) {
   return item.kind === 'page'
     ? <iframe key={i} className="loop-item" src={item.url} title={item.title} allow="autoplay" sandbox="allow-scripts allow-same-origin" />
     : (
-      <video key={i} ref={video} className="loop-item" src={item.url} autoPlay muted playsInline onEnded={next} onError={next} crossOrigin={item.captions ? 'anonymous' : undefined}
+      <video key={i} ref={video} className="loop-item" src={item.url} autoPlay muted={!sound} playsInline onEnded={next} onError={next} crossOrigin={item.captions ? 'anonymous' : undefined}
         onLoadedMetadata={e => { for (const tr of e.target.textTracks) tr.mode = 'showing' }}>
         {item.captions && <track kind="captions" src={item.captions} srcLang="en" label="English" default />}
       </video>
@@ -53,14 +57,46 @@ export default function Screen() {
     if (t) { try { sessionStorage.setItem('live-screen', t) } catch {} history.replaceState(null, '', '/screen') }
     let saved = t
     if (!saved) { try { saved = sessionStorage.getItem('live-screen') } catch {} }
+    // The local copy remembers the host's screen link between runs.
+    if (LOCAL) {
+      try {
+        if (saved) localStorage.setItem('live-screen', saved)
+        else { saved = localStorage.getItem('live-screen'); if (saved) sessionStorage.setItem('live-screen', saved) }
+      } catch {}
+    }
     setToken(saved || '')
   }, [])
+  // Local controls: S sound, F full screen, arrows skip, L paste the host's screen link.
+  const [sound, setSound] = useState(false)
+  const [step, setStep] = useState(0)
+  const [linking, setLinking] = useState(false)
+  const [later, setLater] = useState(false)
+  useEffect(() => {
+    if (!LOCAL) return
+    const key = e => {
+      if (e.target.tagName === 'INPUT') return
+      const k = e.key.toLowerCase()
+      if (k === 's') setSound(x => !x)
+      else if (k === 'f') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}) }
+      else if (k === 'arrowright') setStep(x => Math.abs(x) + 1)
+      else if (k === 'arrowleft') setStep(x => -(Math.abs(x) + 1))
+      else if (k === 'l') setLinking(x => !x)
+    }
+    addEventListener('keydown', key)
+    return () => removeEventListener('keydown', key)
+  }, [])
+  const saveLink = text => {
+    const t = (text.match(/[#&?]s=([^&\s]+)/) || [])[1]
+    if (!t) return
+    try { sessionStorage.setItem('live-screen', t); localStorage.setItem('live-screen', t) } catch {}
+    setToken(t); setLinking(false); setLater(false)
+  }
   const { state, status, now } = useLive({ screenToken: token || null, fast: 500, slow: 1500, enabled: Boolean(token) })
   const [kind, setKind] = useState(null)
   const [, tick] = useState(0)
   useEffect(() => { const id = setInterval(() => tick(x => x + 1), 200); return () => clearInterval(id) }, [])
   if (token === null) return null
-  if (status === 'signin' || token === '') return <main className="screen gate"><p>Open this screen from the host link on a phone.</p></main>
+  if (!LOCAL && (status === 'signin' || token === '')) return <main className="screen gate"><p>Open this screen from the host link on a phone.</p></main>
   const active = state?.joust?.active
   const jousting = active && phaseAt(active, now()) !== 'done'
   const words = jousting ? joustWords(active, now()) : null
@@ -77,7 +113,7 @@ export default function Screen() {
       <Head><title>Napa Next · Holiday Gathering</title></Head>
       <Script src="/live/dop.js" strategy="afterInteractive" />
       <div className="stage">
-        {state && <Loop items={state.loop || []} paused={Boolean(jousting)} onItem={it => setKind(it?.kind || null)} />}
+        {(state || LOCAL) && <Loop items={LOCAL ? LOCAL_LOOP : state.loop || []} paused={Boolean(jousting)} onItem={it => setKind(it?.kind || null)} sound={sound} step={step} />}
         {full && toast && (
           <div className="toast" key={toast.id} style={{ '--team': TEAM[toast.team]?.color }}>
             <p className="meta">{TYPES[toast.type]}{toast.to ? ` to ${toast.to}` : ''} · {toast.name}</p>
@@ -114,6 +150,13 @@ export default function Screen() {
         </div>
       </footer>}
       {status === 'offline' && <p className="offline">Reconnecting…</p>}
+      {LOCAL && (linking || (!later && (token === '' || status === 'signin'))) && (
+        <form className="locallink" onSubmit={e => { e.preventDefault(); saveLink(e.target.elements.link.value) }}>
+          <label htmlFor="link">{status === 'signin' ? 'That screen link has expired. Paste a new one' : 'Paste the screen link from host controls'} to show check-ins and the joust</label>
+          <small>Keys: S sound · F full screen · arrows skip · L this box</small>
+          <span><input id="link" name="link" autoComplete="off" placeholder="https://live.napanext.co/screen#s=…" /><button className="btn small">Connect</button><button type="button" className="btn small quiet" onClick={() => { setLater(true); setLinking(false) }}>Not now</button></span>
+        </form>
+      )}
     </main>
   )
 }

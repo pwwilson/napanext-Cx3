@@ -19,6 +19,7 @@ function Landing() {
       <h1>Check in and join the fun</h1>
       <p className="lede">Just your name. No account needed. <a href="/join">Check in now</a>.</p>
       <p className="note">Hosting tonight? <a href={ENTER}>Sign in with Napa Next</a> for host controls. Not coming yet? <a href={EVENT}>RSVP</a>.</p>
+      <p className="note">Not in the Napa Next Slack yet? <a href="https://join.napanext.co">Click here to join</a>.</p>
     </main>
   )
 }

@@ -1,4 +1,5 @@
 import Head from 'next/head'
+import { useEffect, useState } from 'react'
 import Snow from '../components/Snow'
 import JoinPrompt from '../components/JoinPrompt'
 import { useScreenState } from '../components/useScreenState'
@@ -14,10 +15,13 @@ const ROWS = [
 /** "Who's here": a live data card for the screen loop. Until someone joins it is a join prompt, never a row of zeros. */
 export default function Tally() {
   const state = useScreenState(3000)
+  // With no word from the room after a moment (no screen link, or offline), show the join prompt, not a blank card.
+  const [waited, setWaited] = useState(false)
+  useEffect(() => { const id = setTimeout(() => setWaited(true), 2500); return () => clearTimeout(id) }, [])
   const data = state?.tally || null
   const total = data ? data.tenure.o + data.tenure.c + data.tenure.n : 0
   const max = Math.max(1, ...(data ? ROWS.map(r => data.tenure[r.id]) : [1]))
-  if (!state) return <main className="tally" />
+  if (!state && !waited) return <main className="tally" />
   return (
     <main className="tally">
       <Head><title>Who’s here · Napa Next</title></Head>

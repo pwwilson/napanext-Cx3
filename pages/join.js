@@ -71,6 +71,7 @@ export default function Join() {
           <div className="row"><p className="note">Your name shows with your posts.</p><button className="btn primary" disabled={busy}>Let me in</button></div>
         </form>
       )}
+      <p className="note">Not in the Napa Next Slack yet? <a href="https://join.napanext.co">Click here to join</a>.</p>
     </main>
   )
 }

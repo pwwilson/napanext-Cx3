@@ -10,7 +10,8 @@ export default function JoinPrompt({ title = 'Check in and joust' }) {
       <div>
         <h1>{title}</h1>
         <ol>{STEPS.map((s, i) => <li key={s} style={{ '--i': i }}><b>{i + 1}</b>{s}</li>)}</ol>
-        <p className="joinprompt-note">Or scan the flyer under the screen. No app, no sign-in.</p>
+        <p className="joinprompt-note">Or scan the flyer under the screen. No app, no sign-in required.</p>
+        <p className="joinprompt-note joinprompt-slack">New to Napa Next? Join the Slack at <b>join.napanext.co</b></p>
       </div>
     </div>
   )
